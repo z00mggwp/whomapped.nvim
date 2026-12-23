@@ -29,8 +29,12 @@ end
 
 local function script(sid)
   if sid and sid > 0 then
-    local ok, found = pcall(vim.fn.getscriptinfo, { sid = sid })
-    return ok and found[1] and found[1].name or nil
+    local ok, found = pcall(vim.fn.getscriptinfo)
+    for _, one in ipairs(ok and found or {}) do
+      if one.sid == sid then
+        return one.name
+      end
+    end
   end
 end
 

@@ -1,0 +1,40 @@
+# Runs whomapped in kickstart.nvim, a config that many people start with, and takes the picture for the README
+name: Real config
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions: { contents: read }
+jobs:
+  kickstart:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: rhysd/action-setup-vim@v1
+        with: { neovim: true, version: stable }
+      - run: |
+          git clone -q --depth 1 https://github.com/nvim-lua/kickstart.nvim ~/.config/nvim
+          sed -i "1i vim.opt.rtp:prepend('$PWD') require('whomapped').watch()" ~/.config/nvim/init.lua
+          cp tests/mistakes.lua ~/.config/nvim/lua/mistakes.lua
+          timeout 240 nvim --headless "+lua vim.wait(1000)" +qa 2>&1 | tail -5 || true
+      - run: |
+          cat > show.lua <<'L'
+          vim.o.columns, vim.o.lines = 150, 80
+          vim.cmd('doautocmd User VeryLazy')
+          vim.wait(1500)
+          vim.cmd('runtime plugin/whomapped.lua')
+          vim.cmd('Whomapped')
+          vim.api.nvim_feedkeys('a', 'x', false)
+          io.stdout:write(table.concat(vim.api.nvim_buf_get_lines(0, 0, -1, false), '\n') .. '\n')
+          L
+          timeout 60 nvim --headless README.md "+luafile show.lua" +qa! 2>&1 | tee out.txt
+          grep -q 'mappings here' out.txt
+      - name: Picture
+        run: |
+          echo "require('mistakes')" >> ~/.config/nvim/init.lua
+          sudo apt-get -qq install -y ttyd ffmpeg > /dev/null
+          curl -fsSL https://github.com/charmbracelet/vhs/releases/download/v0.10.0/vhs_0.10.0_amd64.deb -o vhs.deb && sudo dpkg -i vhs.deb > /dev/null
+          VHS_NO_SANDBOX=true vhs tests/picture.tape
+      - uses: actions/upload-artifact@v4
+        with: { name: picture, path: "*.png" }
