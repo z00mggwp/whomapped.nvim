@@ -7,8 +7,8 @@ function M.place(file, line)
   if not file or file == "" then
     return { owner = "somebody", short = nil }
   end
-  -- Neovim calls the files that are built into it vim/...
-  local inside = file:match("^vim/.*")
+  -- The files that are built into Neovim have names like vim/_core/defaults, without .lua
+  local inside = file:match("^vim/.*") or file:match("[/\\](vim[/\\]_[%w_/\\]+)$")
   file = vim.fs.normalize(file)
   local at = line and line > 0 and (":" .. line) or ""
   if inside then
