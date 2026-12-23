@@ -48,7 +48,13 @@ end
 
 function M.page(found, everything)
   local p = page()
-  local problems = #found.taken + #found.slow + #found.leader
+  local slow = vim.tbl_filter(function(o)
+    return everything or not o.meant
+  end, found.slow)
+  local real = vim.tbl_filter(function(o)
+    return not o.meant
+  end, found.slow)
+  local problems = #found.taken + #real + #found.leader
   p.add()
   p.add({ { "  " }, { problems == 0 and "Nobody took a key" or problems == 1 and "1 problem" or problems .. " problems", problems == 0 and "WhomappedGood" or "WhomappedBad" }, { ("   %d mappings here"):format(found.count), "WhomappedHelp" } })
   if not require("whomapped.watch").on then
@@ -69,15 +75,16 @@ function M.page(found, everything)
       p.add(with(key(o, true), { { "works as " }, { o.was, "WhomappedBad", width = 13 }, { said(o.what), nil, width = 30 }, { o.place.short or "", "WhomappedPlace" } }), o.place)
     end
   end
-  if #found.slow > 0 then
-    head(p, "Slow", ("Neovim waits %d ms, because a longer key starts the same way"):format(vim.o.timeoutlen), #found.slow)
-    for _, o in ipairs(found.slow) do
+  if #slow > 0 then
+    head(p, "Slow", ("Neovim waits %d ms, because a longer key starts the same way"):format(vim.o.timeoutlen), #slow)
+    for _, o in ipairs(slow) do
       local few = vim.list_slice(o.longer, 1, 4)
       local more = #o.longer > 4 and (" and %d more"):format(#o.longer - 4) or ""
       p.add(with(key(o, true), { { o.place.owner, "WhomappedOwner", width = 22 }, { "waits for " .. table.concat(few, "  ") .. more, nil, width = 30 }, { o.place.short or "", "WhomappedPlace" } }), o.place)
     end
   end
-  if #found.covered > 0 then
+  local quiet = #found.covered + #found.slow - #real
+  if quiet > 0 then
     if everything then
       head(p, "Covered", "what these keys do in Neovim without a mapping", #found.covered)
       for _, o in ipairs(found.covered) do
@@ -85,7 +92,7 @@ function M.page(found, everything)
       end
     else
       p.add()
-      p.add({ { ("  %d keys of Neovim itself are covered. Press a to see them."):format(#found.covered), "WhomappedHelp" } })
+      p.add({ { ("  Press a for %d keys that wait on purpose, and %d of Neovim itself that do something else now."):format(#found.slow - #real, #found.covered), "WhomappedHelp" } })
     end
   end
   p.add()

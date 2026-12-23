@@ -20,7 +20,7 @@ local function write(path, text)
   return base .. "/" .. path
 end
 local finder = write("lazy/finder.nvim/lua/finder.lua", 'vim.keymap.set("n", "<leader>f", "<cmd>Find<cr>", { desc = "Find files" })\nvim.keymap.set({ "n", "x" }, "gc", function() end, { desc = "Comment" })\nvim.keymap.set("n", "gcc", "x")\nvim.keymap.set("n", "s", "<Plug>(jump)")\n')
-local tree = write("site/pack/a/start/tree.nvim/plugin/tree.lua", 'vim.keymap.set("n", "<Leader>f", "<cmd>Tree<cr>", { desc = "Files" })\nvim.api.nvim_set_keymap("n", "gs", "a", { nowait = true })\nvim.api.nvim_set_keymap("n", "gsa", "b", {})\n')
+local tree = write("site/pack/a/start/tree.nvim/plugin/tree.lua", 'vim.keymap.set("n", "<Leader>f", "<cmd>Tree<cr>", { desc = "Files" })\nvim.api.nvim_set_keymap("n", "gs", "a", { nowait = true })\nvim.api.nvim_set_keymap("n", "gsa", "b", {})\nvim.keymap.set("n", "gzx", "c")\n')
 local old = write("plugged/old.vim/plugin/old.vim", "nnoremap <silent> gz :echo 1<CR>\nnnoremap gzz :echo 2<CR>\nnnoremap <Plug>(old) x\n")
 
 vim.keymap.set("n", "<leader>early", "x")
@@ -52,7 +52,10 @@ is({ found.leader[1].lhs, found.leader[1].was, found.leader[1].what }, { "<leade
 
 is((by(found.slow, "gc") or {}).longer, { "gcc" }, "gc waits for gcc")
 is((by(found.slow, "gc") or {}).modes, { "n" }, "but only in normal mode")
+is((by(found.slow, "gc") or {}).meant, true, "and that is meant")
+is((by(found.slow, "gz") or {}).meant, false, "gz waits for the key of another plugin")
 is(by(found.slow, "gs"), nil, "nowait does not wait")
+is(by(found.covered, "&"), nil, "what Neovim maps itself is not covered")
 is((by(found.slow, "gz") or { place = {} }).place.owner, "old.vim", "finds the owner of a Vimscript key")
 is((by(found.slow, "gz") or { place = {} }).place.short, "plugin/old.vim:1", "and the line")
 
@@ -84,14 +87,14 @@ vim.o.columns, vim.o.lines = 140, 45
 vim.cmd("Whomapped")
 local text = table.concat(vim.api.nvim_buf_get_lines(0, 0, -1, false), "\n")
 is(vim.bo.filetype, "whomapped", "the window opens")
-for _, part in ipairs({ "Taken 1", "tree.nvim", "from finder.nvim", "Lost leader 1", "works as \\q", "gcc", "covered. Press a" }) do
+for _, part in ipairs({ "Taken 1", "tree.nvim", "from finder.nvim", "Lost leader 1", "works as \\q", "gzx", "1 keys that wait on purpose" }) do
   is(text:find(part, 1, true) ~= nil, true, "the window says " .. part)
 end
 if os.getenv("SHOW") then
   print(text)
 end
 vim.api.nvim_feedkeys("a", "x", false)
-is(table.concat(vim.api.nvim_buf_get_lines(0, 0, -1, false), "\n"):find("sleep", 1, true) ~= nil, true, "a shows all")
+is(table.concat(vim.api.nvim_buf_get_lines(0, 0, -1, false), "\n"):find("sleep.*gcc") ~= nil or table.concat(vim.api.nvim_buf_get_lines(0, 0, -1, false), "\n"):find("gcc.*sleep") ~= nil, true, "a shows all")
 vim.api.nvim_feedkeys(vim.keycode and vim.keycode("<CR>") or "\r", "x", false)
 is(vim.fs.normalize(vim.api.nvim_buf_get_name(0)):find("tree.lua", 1, true) ~= nil, true, "Enter goes to the place")
 vim.cmd("Whomapped gc")

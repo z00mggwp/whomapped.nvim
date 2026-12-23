@@ -7,8 +7,13 @@ function M.place(file, line)
   if not file or file == "" then
     return { owner = "somebody", short = nil }
   end
+  -- Neovim calls the files that are built into it vim/...
+  local inside = file:match("^vim/.*")
   file = vim.fs.normalize(file)
   local at = line and line > 0 and (":" .. line) or ""
+  if inside then
+    return { owner = "Neovim", short = inside .. at }
+  end
   local owner, rest
   for _, pattern in ipairs({ "/pack/[^/]+/start/([^/]+)/(.*)", "/pack/[^/]+/opt/([^/]+)/(.*)", "/lazy/([^/]+)/(.*)", "/plugged/([^/]+)/(.*)", "/bundle/([^/]+)/(.*)", "/mini%.deps/([^/]+)/(.*)" }) do
     owner, rest = file:match(pattern)
@@ -73,6 +78,9 @@ function M.maps(buffer)
           end
         end
         one.place = M.place(one.file, one.line)
+        if not one.file and watch.before[mode .. raw] == (map.rhs or map.callback or "") then
+          one.place = { owner = "Neovim" }
+        end
         table.insert(out, one)
       end
     end
@@ -135,6 +143,7 @@ function M.taken()
 end
 
 --- Keys that have to wait, because a longer one starts the same way.
+--- When one plugin has all of them, like gc and gcc, that is on purpose (meant).
 function M.slow(maps)
   local out = {}
   local by_mode = {}
@@ -147,7 +156,7 @@ function M.slow(maps)
       return a.raw < b.raw
     end)
     for i, map in ipairs(list) do
-      local longer = {}
+      local longer, meant = {}, map.place.owner ~= "your config" and map.place.owner ~= "somebody"
       for j = i + 1, #list do
         local other = list[j]
         if other.raw:sub(1, #map.raw) ~= map.raw then
@@ -155,10 +164,11 @@ function M.slow(maps)
         end
         if #other.raw > #map.raw and not vim.tbl_contains(longer, other.lhs) then
           table.insert(longer, other.lhs)
+          meant = meant and other.place.owner == map.place.owner
         end
       end
       if #longer > 0 and not map.nowait then
-        table.insert(out, { mode = map.mode, lhs = map.lhs, raw = map.raw, longer = longer, place = map.place, what = map.desc or map.rhs })
+        table.insert(out, { mode = map.mode, lhs = map.lhs, raw = map.raw, longer = longer, meant = meant, place = map.place, what = map.desc or map.rhs })
       end
     end
   end

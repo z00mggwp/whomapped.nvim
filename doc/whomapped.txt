@@ -1,0 +1,28 @@
+*whomapped.txt*  Which plugin took your key?
+
+INTRODUCTION                                                       *whomapped*
+
+Neovim only knows who mapped a key last. whomapped remembers everybody, and
+finds keys that were taken, that listen to another leader, or that are slow.
+
+SETUP                                                        *whomapped-setup*
+>lua
+    require("whomapped").watch()
+<
+Call this before other plugins map their keys. `setup()` does the same.
+
+COMMANDS                                                          *:Whomapped*
+
+:Whomapped              Show the problems. In the window:
+                        <CR> goes to the place, `a` shows covered keys too,
+                        `r` looks again, `q` closes.
+
+:Whomapped {key}        Show who mapped {key}, in order.
+                        Example: `:Whomapped <leader>f`
+
+LUA                                                            *whomapped-lua*
+
+require("whomapped").problems({buffer})
+        Returns a table with `count`, `taken`, `slow`, `leader` and `covered`.
+
+ vim:tw=78:ts=8:ft=help:norl:

@@ -1,5 +1,5 @@
 -- Remembers who sets which key. Neovim itself only knows the last one.
-local M = { history = {}, on = false }
+local M = { history = {}, on = false, before = {} }
 
 local own = debug.getinfo(1, "S").source
 
@@ -59,6 +59,12 @@ function M.start()
   end
   M.on = true
   local api = vim.api
+  -- What is mapped now and has no script comes from Neovim
+  for _, mode in ipairs({ "n", "x", "s", "o", "i", "c", "t" }) do
+    for _, map in ipairs(api.nvim_get_keymap(mode)) do
+      M.before[mode .. (map.lhsraw or map.lhs)] = map.rhs or map.callback or ""
+    end
+  end
   local set, buf_set, del, buf_del = api.nvim_set_keymap, api.nvim_buf_set_keymap, api.nvim_del_keymap, api.nvim_buf_del_keymap
   local function number(buffer)
     return buffer == 0 and api.nvim_get_current_buf() or buffer
