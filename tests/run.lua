@@ -1,6 +1,6 @@
 -- nvim --clean -l tests/run.lua
 vim.opt.rtp:prepend(vim.fn.getcwd())
-vim.cmd("runtime plugin/keythief.lua")
+vim.cmd("runtime plugin/whomapped.lua")
 local count, failed = 0, 0
 local function is(got, want, what)
   count = count + 1
@@ -24,16 +24,16 @@ local tree = write("site/pack/a/start/tree.nvim/plugin/tree.lua", 'vim.keymap.se
 local old = write("plugged/old.vim/plugin/old.vim", "nnoremap <silent> gz :echo 1<CR>\nnnoremap gzz :echo 2<CR>\nnnoremap <Plug>(old) x\n")
 
 vim.keymap.set("n", "<leader>early", "x")
-is(require("keythief.watch").on, false, "it does not watch by itself")
-require("keythief").watch()
-require("keythief").watch()
+is(require("whomapped.watch").on, false, "it does not watch by itself")
+require("whomapped").watch()
+require("whomapped").watch()
 vim.keymap.set("n", "<leader>q", ":q<cr>", { desc = "Quit" })
 vim.g.mapleader = " "
 dofile(finder)
 dofile(tree)
 vim.cmd.source(old)
 
-local found = require("keythief").problems()
+local found = require("whomapped").problems()
 local function by(list, lhs)
   for _, o in ipairs(list) do
     if o.lhs:lower() == lhs:lower() then
@@ -65,25 +65,25 @@ vim.keymap.set("n", "gy", "1")
 vim.keymap.set("n", "gy", "1")
 vim.keymap.del("n", "gy")
 vim.keymap.set("n", "gy", "2")
-is(#require("keythief").problems().taken, before, "no false alarms")
+is(#require("whomapped").problems().taken, before, "no false alarms")
 pcall(vim.keymap.set, "wrong", "a", "b")
-is(#require("keythief.look").key("a", 0).story, 0, "a mistake is not remembered")
+is(#require("whomapped.look").key("a", 0).story, 0, "a mistake is not remembered")
 
 -- In a buffer
 local buffer = vim.api.nvim_get_current_buf()
 vim.keymap.set("n", "<leader>f", "3", { buffer = true, desc = "Here" })
-is(#require("keythief").problems().taken, before, "a key of the buffer takes nothing away")
-local story = require("keythief.look").key("<leader>f", buffer).story
+is(#require("whomapped").problems().taken, before, "a key of the buffer takes nothing away")
+local story = require("whomapped.look").key("<leader>f", buffer).story
 is(#story, 3, "the story of a key")
 is({ story[1].place.owner, story[2].place.owner, story[3].buffer }, { "finder.nvim", "tree.nvim", buffer }, "in order")
-is(require("keythief.look").key("<C-w>", buffer).builtin.n, "all window commands", "what a key does without a mapping")
-is(#require("keythief.look").key("gz", buffer).story, 1, "a Vimscript key has a story too")
+is(require("whomapped.look").key("<C-w>", buffer).builtin.n, "all window commands", "what a key does without a mapping")
+is(#require("whomapped.look").key("gz", buffer).story, 1, "a Vimscript key has a story too")
 
 -- The window
 vim.o.columns, vim.o.lines = 140, 45
-vim.cmd("Keythief")
+vim.cmd("Whomapped")
 local text = table.concat(vim.api.nvim_buf_get_lines(0, 0, -1, false), "\n")
-is(vim.bo.filetype, "keythief", "the window opens")
+is(vim.bo.filetype, "whomapped", "the window opens")
 for _, part in ipairs({ "Taken 1", "tree.nvim", "from finder.nvim", "Lost leader 1", "works as \\q", "gcc", "covered. Press a" }) do
   is(text:find(part, 1, true) ~= nil, true, "the window says " .. part)
 end
@@ -94,12 +94,15 @@ vim.api.nvim_feedkeys("a", "x", false)
 is(table.concat(vim.api.nvim_buf_get_lines(0, 0, -1, false), "\n"):find("sleep", 1, true) ~= nil, true, "a shows all")
 vim.api.nvim_feedkeys(vim.keycode and vim.keycode("<CR>") or "\r", "x", false)
 is(vim.fs.normalize(vim.api.nvim_buf_get_name(0)):find("tree.lua", 1, true) ~= nil, true, "Enter goes to the place")
-vim.cmd("Keythief gc")
+vim.cmd("Whomapped gc")
 is(vim.api.nvim_buf_get_lines(0, 1, 2, false)[1], "  gc", "the window of one key")
 vim.api.nvim_feedkeys("q", "x", false)
-is(vim.bo.filetype ~= "keythief", true, "q closes")
-vim.cmd("checkhealth keythief")
-is(table.concat(vim.api.nvim_buf_get_lines(0, 0, -1, false), "\n"):find("tree.nvim took", 1, true) ~= nil, true, "checkhealth")
+is(vim.bo.filetype ~= "whomapped", true, "q closes")
+vim.cmd("checkhealth whomapped")
+local healthy = vim.wait(8000, function()
+  return table.concat(vim.api.nvim_buf_get_lines(0, 0, -1, false), "\n"):find("tree.nvim took", 1, true) ~= nil
+end, 50)
+is(healthy, true, "checkhealth")
 
 print(("%d checks, %d failed"):format(count, failed))
 vim.fn.delete(base, "rf")

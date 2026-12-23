@@ -1,1 +1,1 @@
-# keythief.nvim
+# whomapped.nvim

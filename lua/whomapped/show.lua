@@ -1,9 +1,9 @@
 -- The window
-local look = require("keythief.look")
+local look = require("whomapped.look")
 local M = {}
-local space = vim.api.nvim_create_namespace("keythief")
+local space = vim.api.nvim_create_namespace("whomapped")
 
-local links = { KeythiefTitle = "Title", KeythiefKey = "Special", KeythiefMode = "Comment", KeythiefOwner = "Function", KeythiefPlace = "Comment", KeythiefBad = "DiagnosticError", KeythiefHelp = "Comment", KeythiefGood = "DiagnosticOk" }
+local links = { WhomappedTitle = "Title", WhomappedKey = "Special", WhomappedMode = "Comment", WhomappedOwner = "Function", WhomappedPlace = "Comment", WhomappedBad = "DiagnosticError", WhomappedHelp = "Comment", WhomappedGood = "DiagnosticOk" }
 
 -- Lines made of coloured pieces, each with the place that <CR> goes to
 local function page()
@@ -28,7 +28,7 @@ local function page()
 end
 
 local function key(o, first)
-  return { { "  " }, { first and table.concat(o.modes, "") or "", "KeythiefMode", width = 6 }, { first and o.lhs or "", "KeythiefKey", width = 16 } }
+  return { { "  " }, { first and table.concat(o.modes, "") or "", "WhomappedMode", width = 6 }, { first and o.lhs or "", "WhomappedKey", width = 16 } }
 end
 
 local function with(pieces, more)
@@ -42,7 +42,7 @@ end
 
 local function head(p, title, help, count)
   p.add()
-  p.add({ { "  " }, { title .. " " .. count, "KeythiefTitle" }, { "   " .. help, "KeythiefHelp" } })
+  p.add({ { "  " }, { title .. " " .. count, "WhomappedTitle" }, { "   " .. help, "WhomappedHelp" } })
   p.add()
 end
 
@@ -50,23 +50,23 @@ function M.page(found, everything)
   local p = page()
   local problems = #found.taken + #found.slow + #found.leader
   p.add()
-  p.add({ { "  " }, { problems == 0 and "Nobody took a key" or problems == 1 and "1 problem" or problems .. " problems", problems == 0 and "KeythiefGood" or "KeythiefBad" }, { ("   %d mappings here"):format(found.count), "KeythiefHelp" } })
-  if not require("keythief.watch").on then
+  p.add({ { "  " }, { problems == 0 and "Nobody took a key" or problems == 1 and "1 problem" or problems .. " problems", problems == 0 and "WhomappedGood" or "WhomappedBad" }, { ("   %d mappings here"):format(found.count), "WhomappedHelp" } })
+  if not require("whomapped.watch").on then
     p.add()
-    p.add({ { "  keythief does not watch yet, so it cannot see who had a key before." } })
-    p.add({ { '  Put this at the top of your init.lua:  require("keythief").watch()' } })
+    p.add({ { "  whomapped does not watch yet, so it cannot see who had a key before." } })
+    p.add({ { '  Put this at the top of your init.lua:  require("whomapped").watch()' } })
   end
   if #found.taken > 0 then
     head(p, "Taken", "two places want the key, and only the last one gets it", #found.taken)
     for _, o in ipairs(found.taken) do
-      p.add(with(key(o, true), { { o.to.owner, "KeythiefOwner", width = 22 }, { said(o.new), nil, width = 30 }, { o.to.short or "", "KeythiefPlace" } }), o.to)
-      p.add(with(key(o, false), { { "from ", "KeythiefBad" }, { o.from.owner, "KeythiefOwner", width = 17 }, { said(o.old), nil, width = 30 }, { o.from.short or "", "KeythiefPlace" } }), o.from)
+      p.add(with(key(o, true), { { o.to.owner, "WhomappedOwner", width = 22 }, { said(o.new), nil, width = 30 }, { o.to.short or "", "WhomappedPlace" } }), o.to)
+      p.add(with(key(o, false), { { "from ", "WhomappedBad" }, { o.from.owner, "WhomappedOwner", width = 17 }, { said(o.old), nil, width = 30 }, { o.from.short or "", "WhomappedPlace" } }), o.from)
     end
   end
   if #found.leader > 0 then
     head(p, "Lost leader", "mapleader was set after these keys", #found.leader)
     for _, o in ipairs(found.leader) do
-      p.add(with(key(o, true), { { "works as " }, { o.was, "KeythiefBad", width = 13 }, { said(o.what), nil, width = 30 }, { o.place.short or "", "KeythiefPlace" } }), o.place)
+      p.add(with(key(o, true), { { "works as " }, { o.was, "WhomappedBad", width = 13 }, { said(o.what), nil, width = 30 }, { o.place.short or "", "WhomappedPlace" } }), o.place)
     end
   end
   if #found.slow > 0 then
@@ -74,48 +74,48 @@ function M.page(found, everything)
     for _, o in ipairs(found.slow) do
       local few = vim.list_slice(o.longer, 1, 4)
       local more = #o.longer > 4 and (" and %d more"):format(#o.longer - 4) or ""
-      p.add(with(key(o, true), { { o.place.owner, "KeythiefOwner", width = 22 }, { "waits for " .. table.concat(few, "  ") .. more, nil, width = 30 }, { o.place.short or "", "KeythiefPlace" } }), o.place)
+      p.add(with(key(o, true), { { o.place.owner, "WhomappedOwner", width = 22 }, { "waits for " .. table.concat(few, "  ") .. more, nil, width = 30 }, { o.place.short or "", "WhomappedPlace" } }), o.place)
     end
   end
   if #found.covered > 0 then
     if everything then
       head(p, "Covered", "what these keys do in Neovim without a mapping", #found.covered)
       for _, o in ipairs(found.covered) do
-        p.add(with(key(o, true), { { o.place.owner, "KeythiefOwner", width = 22 }, { o.lost, nil, width = 30 }, { o.place.short or "", "KeythiefPlace" } }), o.place)
+        p.add(with(key(o, true), { { o.place.owner, "WhomappedOwner", width = 22 }, { o.lost, nil, width = 30 }, { o.place.short or "", "WhomappedPlace" } }), o.place)
       end
     else
       p.add()
-      p.add({ { ("  %d keys of Neovim itself are covered. Press a to see them."):format(#found.covered), "KeythiefHelp" } })
+      p.add({ { ("  %d keys of Neovim itself are covered. Press a to see them."):format(#found.covered), "WhomappedHelp" } })
     end
   end
   p.add()
-  p.add({ { "  <CR> go there   a all   r look again   q close", "KeythiefHelp" } })
+  p.add({ { "  <CR> go there   a all   r look again   q close", "WhomappedHelp" } })
   return p
 end
 
 function M.key_page(found)
   local p = page()
   p.add()
-  p.add({ { "  " }, { found.lhs, "KeythiefKey" } })
+  p.add({ { "  " }, { found.lhs, "WhomappedKey" } })
   p.add()
   if #found.story == 0 then
     p.add({ { "  Nobody maps this key." } })
   end
   for i, one in ipairs(found.story) do
-    p.add({ { "  " }, { i .. ".", "KeythiefMode", width = 4 }, { table.concat(one.modes, ""), "KeythiefMode", width = 6 }, { one.place.owner, "KeythiefOwner", width = 22 }, { one.gone and "takes it away" or said(one.what), one.gone and "KeythiefBad" or nil, width = 30 }, { (one.place.short or "") .. (one.buffer and "  (only in this buffer)" or ""), "KeythiefPlace" } }, one.place)
+    p.add({ { "  " }, { i .. ".", "WhomappedMode", width = 4 }, { table.concat(one.modes, ""), "WhomappedMode", width = 6 }, { one.place.owner, "WhomappedOwner", width = 22 }, { one.gone and "takes it away" or said(one.what), one.gone and "WhomappedBad" or nil, width = 30 }, { (one.place.short or "") .. (one.buffer and "  (only in this buffer)" or ""), "WhomappedPlace" } }, one.place)
   end
   for _, mode in ipairs({ "n", "i" }) do
     if found.builtin[mode] then
       p.add()
-      p.add({ { "  Without a mapping: " .. found.builtin[mode] .. (mode == "i" and " (insert mode)" or ""), "KeythiefHelp" } })
+      p.add({ { "  Without a mapping: " .. found.builtin[mode] .. (mode == "i" and " (insert mode)" or ""), "WhomappedHelp" } })
     end
   end
   if #found.story > 1 then
     p.add()
-    p.add({ { "  The last one in each mode has the key. A key of the buffer goes before the others.", "KeythiefHelp" } })
+    p.add({ { "  The last one in each mode has the key. A key of the buffer goes before the others.", "WhomappedHelp" } })
   end
   p.add()
-  p.add({ { "  <CR> go there   q close", "KeythiefHelp" } })
+  p.add({ { "  <CR> go there   q close", "WhomappedHelp" } })
   return p
 end
 
@@ -146,11 +146,11 @@ function M.open(make)
   end
   local width = math.min(widest, vim.o.columns - 4)
   local height = math.min(#p.lines, vim.o.lines - 5)
-  local win = vim.api.nvim_open_win(buffer, true, { relative = "editor", style = "minimal", border = "rounded", title = " keythief ", title_pos = "center", width = width, height = math.max(1, height), col = math.floor((vim.o.columns - width) / 2), row = math.max(0, math.floor((vim.o.lines - height) / 2) - 1) })
+  local win = vim.api.nvim_open_win(buffer, true, { relative = "editor", style = "minimal", border = "rounded", title = " whomapped ", title_pos = "center", width = width, height = math.max(1, height), col = math.floor((vim.o.columns - width) / 2), row = math.max(0, math.floor((vim.o.lines - height) / 2) - 1) })
   vim.wo[win].wrap = false
   vim.wo[win].cursorline = true
   vim.bo[buffer].bufhidden = "wipe"
-  vim.bo[buffer].filetype = "keythief"
+  vim.bo[buffer].filetype = "whomapped"
   local function draw()
     p = make(everything)
     fill(buffer, p)

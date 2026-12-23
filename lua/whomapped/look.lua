@@ -1,5 +1,5 @@
 -- Finds the problems. Shows nothing.
-local watch = require("keythief.watch")
+local watch = require("whomapped.watch")
 local M = {}
 
 --- A path as a person would say it: the plugin, and the file in it.
@@ -32,6 +32,11 @@ local function script(sid)
     local ok, found = pcall(vim.fn.getscriptinfo, { sid = sid })
     return ok and found[1] and found[1].name or nil
   end
+end
+
+-- <Space>f, but \f and not <Bslash>f
+local function name(raw)
+  return (vim.fn.keytrans(raw):gsub("<Bslash>", "\\"):gsub("<Bar>", "|"))
 end
 
 local function same(a, b)
@@ -162,13 +167,13 @@ end
 function M.leader()
   local out, seen = {}, {}
   for _, h in ipairs(watch.history) do
-    for _, name in ipairs({ "leader", "localleader" }) do
-      local now = vim.g["map" .. name] or "\\"
-      if h.what == "set" and h[name] and h[name] ~= now then
+    for _, which in ipairs({ "leader", "localleader" }) do
+      local now = vim.g["map" .. which] or "\\"
+      if h.what == "set" and h[which] and h[which] ~= now then
         local id = h.lhs .. (h.file or "") .. (h.line or "")
         if not seen[id] then
           seen[id] = true
-          table.insert(out, { mode = h.modes[1], modes = h.modes, lhs = h.lhs, was = vim.fn.keytrans(h.raw), key = vim.fn.keytrans(now), name = "map" .. name, place = M.place(h.file, h.line), what = h.desc or h.rhs })
+          table.insert(out, { mode = h.modes[1], modes = h.modes, lhs = h.lhs, was = name(h.raw), key = name(now), name = "map" .. which, place = M.place(h.file, h.line), what = h.desc or h.rhs })
         end
       end
     end
@@ -178,7 +183,7 @@ end
 
 --- Useful keys of Neovim that somebody covers.
 function M.covered(maps)
-  local out, builtin = {}, require("keythief.builtin")
+  local out, builtin = {}, require("whomapped.builtin")
   local raw = {}
   for mode, keys in pairs(builtin) do
     raw[mode] = {}
@@ -208,23 +213,24 @@ function M.key(lhs, buffer)
   local now = vim.tbl_filter(function(map)
     return map.raw == raw
   end, M.maps(buffer))
-  -- Set by Vimscript, or before keythief started
+  -- Set by Vimscript, or before whomapped started
   if #story == 0 then
-    for _, map in ipairs(gather(vim.deepcopy(now), function(o)
+    local set = gather(vim.deepcopy(now), function(o)
       return (o.place.short or "") .. (o.buffer or "")
-    end)) do
+    end)
+    for _, map in ipairs(set) do
       table.insert(story, { modes = map.modes, place = map.place, what = map.desc or map.rhs, buffer = map.buffer })
     end
   end
   local builtin = {}
-  for mode, keys in pairs(require("keythief.builtin")) do
+  for mode, keys in pairs(require("whomapped.builtin")) do
     for key, what in pairs(keys) do
       if watch.raw(key) == raw then
         builtin[mode] = what
       end
     end
   end
-  return { lhs = vim.fn.keytrans(raw), story = story, now = now, builtin = builtin }
+  return { lhs = name(raw), story = story, now = now, builtin = builtin }
 end
 
 function M.all(buffer)
